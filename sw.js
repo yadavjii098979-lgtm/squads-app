@@ -1,4 +1,4 @@
-const CACHE = "squads-v1";
+const CACHE = "squads-v2";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {
