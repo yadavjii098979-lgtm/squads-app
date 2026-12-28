@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SQUADS — Gaming Clubs & Voice Rooms</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#7c3aed" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+
+<style>
+  :root {
+    --bg: #0b0d17;
+    --card: #14182b;
+    --card-2: #1c223b;
+    --accent: #7c3aed;
+    --accent-2: #06b6d4;
+    --gold: #fbbf24;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --danger: #ef4444;
+    --success: #10b981;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding-bottom: 84px;
+    position: relative;
+  }
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    background: rgba(11,13,23,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { font-size: 20px; font-weight: 800; letter-spacing: 1px; background: linear-gradient(90deg, #a78bfa, #22d3ee); -webkit-background-clip: text; color: transparent; }
+  .balances { display: flex; gap: 8px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700;
+  }
+  /* Views */
+  .view { display: none; padding: 16px; }
+  .view.active { display: block; }
+  .section-title { font-size: 16px; font-weight: 700; margin: 14px 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  .banner {
+    background: linear-gradient(135deg, #4c1d95, #0e7490);
+    border-radius: 16px; padding: 18px; margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .banner h2 { font-size: 18px; margin-bottom: 4px; }
+  .banner p { font-size: 13px; color: #e0f2fe; margin-bottom: 12px; }
+  /* Filters */
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    white-space: nowrap; padding: 7px 14px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  /* Cards */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; margin-bottom: 10px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; background: var(--card-2); flex-shrink: 0;
+  }
+  .meta { flex: 1; min-width: 0; }
+  .meta h4 { font-size: 14px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta p { font-size: 12px; color: var(--muted); }
+  /* Buttons */
+  .btn {
+    border: none; border-radius: 10px; padding: 8px 14px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    background: var(--accent); color: #fff;
+  }
+  .btn.cyan { background: var(--accent-2); color: #05131c; }
+  .btn.ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+  .btn.gold { background: var(--gold); color: #1f1600; }
+  .btn.full { width: 100%; padding: 11px; font-size: 14px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* Streak Grid */
+  .streak-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 12px 0; }
+  .day-box {
+    background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 11px;
+  }
+  .day-box.claimed { background: rgba(16,185,129,0.2); border-color: var(--success); color: #6ee7b7; }
+  .day-box.today { border-color: var(--gold); box-shadow: 0 0 10px rgba(251,191,36,0.3); }
+  /* Spin Wheel */
+  .wheel-wrap { position: relative; width: 250px; height: 250px; margin: 14px auto; }
+  .pointer {
+    position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 11px solid transparent;
+    border-right: 11px solid transparent; border-top: 20px solid var(--gold); z-index: 5;
+  }
+  /* Shop Grid */
+  .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shop-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; text-align: center;
+  }
+  .shop-card .icon { font-size: 28px; margin-bottom: 6px; }
+  .shop-card h4 { font-size: 13px; margin-bottom: 4px; }
+  .shop-card .price { font-size: 12px; color: var(--accent-2); font-weight: 700; margin-bottom: 10px; }
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px; z-index: 30;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(15,18,32,0.96); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border); padding: 8px 4px 12px;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn.active { color: #a78bfa; }
+  .nav-btn span.ico { font-size: 19px; }
+  /* Voice Room Overlay & Modals */
+  .overlay {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,0.75); align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+    background: var(--card); border-radius: 20px 20px 0 0;
+    padding: 18px; border-top: 1px solid var(--border);
+  }
+  .stage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; text-align: center; }
+  .speaker .ring {
+    width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 6px;
+    background: var(--card-2); display: flex; align-items: center; justify-content: center;
+    font-size: 24px; border: 2px solid var(--accent-2);
+  }
+  .speaker .ring.talking { box-shadow: 0 0 14px rgba(6,182,212,0.75); }
+  .chat-box {
+    background: var(--bg); border-radius: 12px; padding: 10px;
+    height: 150px; overflow-y: auto; margin-bottom: 10px; font-size: 12px;
+  }
+  .chat-msg { margin-bottom: 6px; }
+  .chat-msg b { color: #a78bfa; }
+  .input-row { display: flex; gap: 8px; }
+  input[type="text"], select {
+    flex: 1; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 12px; color: var(--text); font-size: 13px;
+  }
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; z-index: 60; display: none;
+    border: 1px solid var(--accent-2);
+  }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">SQUADS</div>
+  <div class="balances">
+    <div class="pill">🪙 <span id="coinCount">0</span></div>
+    <div class="pill">💎 <span id="gemCount">0</span></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- HOME / CLUBS -->
+<section id="view-home" class="view active">
+  <div class="banner">
+    <h2>Free Fire MAX Custom Room</h2>
+    <p>Join live voice lobbies, squad up, and win daily Gems.</p>
+    <button class="btn gold" onclick="switchTab('voice')">Join Live Rooms</button>
+  </div>
+
+  <div class="filters" id="gameFilters">
+    <button class="chip active" data-game="All">All</button>
+    <button class="chip" data-game="Free Fire MAX">Free Fire MAX</button>
+    <button class="chip" data-game="BGMI">BGMI</button>
+    <button class="chip" data-game="Roblox">Roblox</button>
+    <button class="chip" data-game="Minecraft">Minecraft</button>
+  </div>
+
+  <div class="section-title">
+    <span>Trending Clubs</span>
+    <button class="btn ghost" onclick="openModal('createClubModal')">+ Create</button>
+  </div>
+  <div id="clubList"></div>
+</section>
+
+<!-- VOICE ROOMS -->
+<section id="view-voice" class="view">
+  <div class="section-title"><span>Live Voice Rooms</span></div>
+  <div id="roomList"></div>
+</section>
+
+<!-- REWARDS -->
+<section id="view-rewards" class="view">
+  <div class="card">
+    <div class="row">
+      <div>
+        <h4>Daily Login Streak</h4>
+        <p style="font-size:12px;color:var(--muted)">Streak: <b id="streakNum">0</b> days</p>
+      </div>
+      <button class="btn gold" id="claimDailyBtn" onclick="claimDaily()">Claim Today</button>
+    </div>
+    <div class="streak-grid" id="streakGrid"></div>
+  </div>
+
+  <div class="card" style="text-align:center;">
+    <h4>Spin &amp; Win Wheel</h4>
+    <p style="font-size:12px;color:var(--muted)">Cost: 50 Coins per spin</p>
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheelCanvas" width="250" height="250"></canvas>
+    </div>
+    <button class="btn cyan full" id="spinBtn" onclick="spinWheel()">Spin Now (50 Coins)</button>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section id="view-shop" class="view">
+  <div class="section-title"><span>Voucher Shop</span></div>
+  <div class="shop-grid" id="shopGrid"></div>
+
+  <div class="section-title"><span>My Redeemed Vouchers</span></div>
+  <div id="voucherHistory"></div>
+</section>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span>Clubs</button>
+  <button class="nav-btn" data-tab="voice" onclick="switchTab('voice')"><span class="ico">🎙️</span>Voice</button>
+  <button class="nav-btn" data-tab="rewards" onclick="switchTab('rewards')"><span class="ico">🎁</span>Rewards</button>
+  <button class="nav-btn" data-tab="shop" onclick="switchTab('shop')"><span class="ico">🛒</span>Shop</button>
+</nav>
+
+<!-- CREATE CLUB MODAL -->
+<div class="overlay" id="createClubModal">
+  <div class="sheet">
+    <div class="row" style="margin-bottom:12px;">
+      <h3>Create a Squad Club</h3>
+      <button class="btn ghost" onclick="closeModal('createClubModal')">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <input type="text" id="newClubName" placeholder="Club Name (e.g. Rushers HQ)" />
+      <select id="newClubGame">
+        <option>Free Fire MAX</option>
+        <option>BGMI</option>
+        <option>Roblox</option>
+        <option>Minecraft</option>
+      </select>
+      <button class="btn full" onclick="createClub()">Create Club</button>
+    </div>
+  </div>
+</div>
+
+<!-- VOICE ROOM OVERLAY -->
+<div class="overlay" id="voiceOverlay">
+  <div class="sheet">
+    <div class="row">
+      <div>
+        <h3 id="vrTitle">Room</h3>
+        <p style="font-size:12px;color:var(--muted)" id="vrSub">Live</p>
+      </div>
+      <button class="btn ghost" onclick="closeModal('voiceOverlay')">Leave</button>
+    </div>
+    <div class="stage" id="vrStage"></div>
+    <div class="row" style="margin-bottom:12px;">
+      <button class="btn ghost full" id="micBtn" onclick="toggleMic()">🔇 Mic Off</button>
+      <button class="btn cyan full" id="handBtn" onclick="toggleHand()">✋ Raise Hand</button>
+    </div>
+    <div class="chat-box" id="vrChat"></div>
+    <div class="input-row">
+      <input type="text" id="vrInput" placeholder="Say something..." />
+      <button class="btn" onclick="sendRoomMsg()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORE_KEY = "squads_app_state_v1";
+  const defaultState = {
+    coins: 250,
+    gems: 40,
+    streak: 0,
+    lastClaim: "",
+    joinedClubs: [1],
+    customClubs: [],
+    vouchers: []
+  };
+
+  let state = JSON.parse(localStorage.getItem(STORE_KEY)) || defaultState;
+  function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); updateBalances(); }
+  function updateBalances() {
+    document.getElementById("coinCount").textContent = state.coins;
+    document.getElementById("gemCount").textContent = state.gems;
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.style.display = "none", 2200);
+  }
+
+  const baseClubs = [
+    { id: 1, name: "FF One-Tap Kings", game: "Free Fire MAX", icon: "🔥", members: 1420 },
+    { id: 2, name: "BGMI Scrims India", game: "BGMI", icon: "🎯", members: 2310 },
+    { id: 3, name: "Roblox Obby Crew", game: "Roblox", icon: "🧱", members: 680 },
+    { id: 4, name: "Survival Builders", game: "Minecraft", icon: "⛏️", members: 910 }
+  ];
+
+  const rooms = [
+    { id: 101, title: "FF MAX Custom Room #4", game: "Free Fire MAX", host: "KaranYT", listeners: 84, speakers: ["KaranYT", "Vicky", "Aman"] },
+    { id: 102, title: "Late Night BGMI Push", game: "BGMI", host: "RohanOP", listeners: 52, speakers: ["RohanOP", "Sonia"] },
+    { id: 103, title: "Chill Music & Q&A", game: "Minecraft", host: "DevLive", listeners: 31, speakers: ["DevLive", "Neha", "Raj"] }
+  ];
+
+  const shopItems = [
+    { id: "gp10", name: "₹10 Google Play", icon: "▶️", cost: 25, prefix: "SQDS-GP" },
+    { id: "ff80", name: "80 FF Diamonds", icon: "💎", cost: 40, prefix: "SQDS-FF" },
+    { id: "bg60", name: "60 BGMI UC", icon: "🎟️", cost: 50, prefix: "SQDS-UC" },
+    { id: "amz25", name: "₹25 Amazon Pay", icon: "🛍️", cost: 60, prefix: "SQDS-AZ" }
+  ];
+
+  let activeFilter = "All";
+  let micOn = false, handUp = false, wheelAngle = 0, spinning = false;
+
+  function switchTab(tab) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + tab).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  }
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  function renderClubs() {
+    const all = [...baseClubs, ...state.customClubs];
+    const filtered = activeFilter === "All" ? all : all.filter(c => c.game === activeFilter);
+    document.getElementById("clubList").innerHTML = filtered.map(c => {
+      const joined = state.joinedClubs.includes(c.id);
+      return `<div class="card row">
+        <div class="avatar">${c.icon}</div>
+        <div class="meta"><h4>${c.name}</h4><p>${c.game} • ${c.members} members</p></div>
+        <button class="btn ${joined ? "ghost" : ""}" onclick="toggleJoin(${c.id})">${joined ? "Joined" : "Join"}</button>
+      </div>`;
+    }).join("");
+  }
+
+  function toggleJoin(id) {
+    const idx = state.joinedClubs.indexOf(id);
+    if (idx > -1) { state.joinedClubs.splice(idx, 1); toast("Left club"); }
+    else { state.joinedClubs.push(id); toast("Joined club!"); }
+    saveState(); renderClubs();
+  }
+
+  function createClub() {
+    const name = document.getElementById("newClubName").value.trim();
+    const game = document.getElementById("newClubGame").value;
+    if (!name) return toast("Enter a club name");
+    const id = Date.now();
+    state.customClubs.unshift({ id, name, game, icon: "⚡", members: 1 });
+    state.joinedClubs.push(id);
+    document.getElementById("newClubName").value = "";
+    closeModal("createClubModal");
+    saveState(); renderClubs(); toast("Club created!");
+  }
+
+  document.getElementById("gameFilters").addEventListener("click", e => {
+    if (!e.target.classList.contains("chip")) return;
+    document.querySelectorAll("#gameFilters .chip").forEach(c => c.classList.remove("active"));
+    e.target.classList.add("active");
+    activeFilter = e.target.dataset.game;
+    renderClubs();
+  });
+
+  function renderRooms() {
+    document.getElementById("roomList").innerHTML = rooms.map(r => `
+      <div class="card row">
+        <div class="avatar">🎙️</div>
+        <div class="meta">
+          <h4><span class="live-dot"></span>${r.title}</h4>
+          <p>${r.game} • Host: ${r.host} • ${r.listeners} listening</p>
+        </div>
+        <button class="btn cyan" onclick="joinRoom(${r.id})">Join</button>
+      </div>
+    `).join("");
+  }
+
+  function joinRoom(id) {
+    const r = rooms.find(x => x.id === id);
+    document.getElementById("vrTitle").textContent = r.title;
+    document.getElementById("vrSub").textContent = `${r.game} • ${r.listeners} listening`;
+    document.getElementById("vrStage").innerHTML = r.speakers.map((s, i) => `
+      <div class="speaker">
+        <div class="ring ${i === 0 ? "talking" : ""}">😎</div>
+        <div style="font-size:12px;">${s}</div>
+      </div>
+    `).join("");
+    document.getElementById("vrChat").innerHTML = `<div class="chat-msg"><b>${r.host}:</b> Welcome to the lobby! Drop your UID.</div>`;
+    micOn = false; handUp = false;
+    document.getElementById("micBtn").textContent = "🔇 Mic Off";
+    document.getElementById("handBtn").textContent = "✋ Raise Hand";
+    openModal("voiceOverlay");
+  }
+
+  function toggleMic() {
+    micOn = !micOn;
+    document.getElementById("micBtn").textContent = micOn ? "🎤 Mic On" : "🔇 Mic Off";
+  }
+  function toggleHand() {
+    handUp = !handUp;
+    document.getElementById("handBtn").textContent = handUp ? "🙌 Hand Raised" : "✋ Raise Hand";
+    if (handUp) toast("Requested to speak");
+  }
+  function sendRoomMsg() {
+    const input = document.getElementById("vrInput");
+    const msg = input.value.trim();
+    if (!msg) return;
+    const box = document.getElementById("vrChat");
+    box.innerHTML += `<div class="chat-msg"><b>You:</b> ${msg.replace(/</g,"&lt;")}</div>`;
+    box.scrollTop = box.scrollHeight;
+    input.value = "";
+  }
+
+  function renderRewards() {
+    const today = new Date().toISOString().slice(0,10);
+    const claimedToday = state.lastClaim === today;
+    document.getElementById("streakNum").textContent = state.streak;
+    document.getElementById("claimDailyBtn").disabled = claimedToday;
+    document.getElementById("claimDailyBtn").textContent = claimedToday ? "Claimed" : "Claim Today";
+    const grid = document.getElementById("streakGrid");
+    grid.innerHTML = "";
+    for (let d = 1; d <= 7; d++) {
+      const cls = d <= state.streak ? "claimed" : (d === state.streak + 1 && !claimedToday ? "today" : "");
+      grid.innerHTML += `<div class="day-box ${cls}">D${d}<br><b>+${d*10}🪙</b></div>`;
+    }
+  }
+
+  function claimDaily() {
+    const today = new Date().toISOString().slice(0,10);
+    if (state.lastClaim === today) return;
+    state.streak = state.streak >= 7 ? 1 : state.streak + 1;
+    state.lastClaim = today;
+    const bonus = state.streak * 10;
+    state.coins += bonus;
+    if (state.streak === 7) state.gems += 10;
+    saveState(); renderRewards(); toast(`+${bonus} Coins claimed!`);
+  }
+
+  const slices = [
+    { label: "20 🪙", coins: 20, gems: 0, color: "#4c1d95" },
+    { label: "5 💎", coins: 0, gems: 5, color: "#0e7490" },
+    { label: "50 🪙", coins: 50, gems: 0, color: "#6d28d9" },
+    { label: "100 🪙", coins: 100, gems: 0, color: "#0284c7" },
+    { label: "10 💎", coins: 0, gems: 10, color: "#7c3aed" },
+    { label: "30 🪙", coins: 30, gems: 0, color: "#155e75" }
+  ];
+
+  function drawWheel(rot = 0) {
+    const c = document.getElementById("wheelCanvas");
+    const ctx = c.getContext("2d");
+    const r = 125, arc = (Math.PI * 2) / slices.length;
+    ctx.clearRect(0, 0, 250, 250);
+    slices.forEach((s, i) => {
+      const a = rot + i * arc;
+      ctx.beginPath();
+      ctx.moveTo(r, r);
+      ctx.arc(r, r, r - 4, a, a + arc);
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      ctx.strokeStyle = "#0b0d17"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save();
+      ctx.translate(r, r);
+      ctx.rotate(a + arc / 2);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(s.label, r - 18, 5);
+      ctx.restore();
+    });
+  }
+
+  function spinWheel() {
+    if (spinning) return;
+    if (state.coins < 50) return toast("Need 50 Coins to spin!");
+    state.coins -= 50; saveState();
+    spinning = true;
+    const winIdx = Math.floor(Math.random() * slices.length);
+    const arc = (Math.PI * 2) / slices.length;
+    const target = (Math.PI * 1.5) - (winIdx * arc + arc / 2) + Math.PI * 10;
+    const start = wheelAngle, startTime = performance.now(), dur = 3200;
+    function frame(now) {
+      const p = Math.min((now - startTime) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      wheelAngle = start + (target - start) * ease;
+      drawWheel(wheelAngle);
+      if (p < 1) requestAnimationFrame(frame);
+      else {
+        spinning = false;
+        const w = slices[winIdx];
+        state.coins += w.coins; state.gems += w.gems;
+        saveState(); toast(`You won ${w.label}!`);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function renderShop() {
+    document.getElementById("shopGrid").innerHTML = shopItems.map(item => `
+      <div class="shop-card">
+        <div class="icon">${item.icon}</div>
+        <h4>${item.name}</h4>
+        <div class="price">${item.cost} 💎</div>
+        <button class="btn cyan full" onclick="redeemItem('${item.id}')">Redeem</button>
+      </div>
+    `).join("");
+    document.getElementById("voucherHistory").innerHTML = state.vouchers.length
+      ? state.vouchers.map(v => `<div class="card row"><div class="meta"><h4>${v.name}</h4><p>${v.code}</p></div><span style="font-size:11px;color:var(--success)">MOCK</span></div>`).join("")
+      : `<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">No redeemed vouchers yet.</div>`;
+  }
+
+  function redeemItem(id) {
+    const item = shopItems.find(x => x.id === id);
+    if (state.gems < item.cost) return toast(`Need ${item.cost} Gems`);
+    state.gems -= item.cost;
+    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+    state.vouchers.unshift({ name: item.name, code: `${item.prefix}-${rand}-DEMO` });
+    saveState(); renderShop(); toast(`Redeemed ${item.name}!`);
+  }
+
+  updateBalances(); renderClubs(); renderRooms(); renderRewards(); drawWheel(0); renderShop();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+</script>
+
+</body>
+</html>
+
